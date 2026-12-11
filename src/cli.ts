@@ -6,15 +6,30 @@ import { desk } from "./copydesk.js";
 import { correctionDesk } from "./errata.js";
 import { compareExhibits, issueExhibit, verifyExhibit } from "./exhibit-record.js";
 import { exhibition } from "./exhibition.js";
+import { compareTours, issueTour, verifyTour } from "./tour-record.js";
+import { tourDisk } from "./tour.js";
 import { checkPages } from "./page-proof.js";
 import { identifier } from "./catalogue.js";
 import { minute } from "./edition.js";
 
 const catalogue = ["manifest", "catalogue", "width"];
+const tourPlanFields = ["plan", "releases", "subtitles", "cutoff"];
 const commands: Record<string, string[]> = {
   "issue-exhibit": ["report", "proofs", "assets", "plan", "cutoff", "output"],
   "verify-exhibit": ["report", "proofs", "assets", "plan", "exhibit"],
   "compare-exhibits": ["before", "after"],
+  tour: tourPlanFields,
+  "tour-disk": tourPlanFields,
+  disk: tourPlanFields,
+  "issue-tour": [...tourPlanFields, "output"],
+  "issue-tour-disk": [...tourPlanFields, "output"],
+  "issue-disk": [...tourPlanFields, "output"],
+  "verify-tour": ["plan", "releases", "subtitles", "tour"],
+  "verify-tour-disk": ["plan", "releases", "subtitles", "tour"],
+  "verify-disk": ["plan", "releases", "subtitles", "tour"],
+  "compare-tours": ["before", "after"],
+  "compare-tour-disks": ["before", "after"],
+  "compare-disks": ["before", "after"],
   errata: ["report", "manifest", "notices", "cutoff"], exhibit: ["report", "proofs", "assets", "plan", "cutoff"],
   "check-pages": ["report", "proofs", "cutoff"], desk: ["report", "article"], explain: ["before", "after"],
   bundle: ["report", "assets", "budget", "output"], "verify-bundle": ["report", "assets", "bundle"],
@@ -42,6 +57,20 @@ async function main(argv: string[]) {
     return value;
   };
   if (command === "compare-exhibits") return compareExhibits(get("before"), get("after"));
+  if (["tour", "tour-disk", "disk"].includes(command)) {
+    return tourDisk(get("plan"), get("releases"), get("subtitles"), minute(get("cutoff"), "cutoff"));
+  }
+  if (["issue-tour", "issue-tour-disk", "issue-disk"].includes(command)) {
+    const input = { plan: get("plan"), releases: get("releases"), subtitles: get("subtitles") };
+    return issueTour(input, minute(get("cutoff"), "cutoff"), get("output"));
+  }
+  if (["verify-tour", "verify-tour-disk", "verify-disk"].includes(command)) {
+    const input = { plan: get("plan"), releases: get("releases"), subtitles: get("subtitles") };
+    return verifyTour(input, get("tour"));
+  }
+  if (["compare-tours", "compare-tour-disks", "compare-disks"].includes(command)) {
+    return compareTours(get("before"), get("after"));
+  }
   if (["exhibit", "issue-exhibit", "verify-exhibit"].includes(command)) {
     const inputs = { report: get("report"), proofs: get("proofs"), assets: get("assets"), plan: get("plan") };
     if (command === "verify-exhibit") return verifyExhibit(inputs, get("exhibit"));
